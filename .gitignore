@@ -1,0 +1,8 @@
+example/coverage.out
+example/coverage.cobertura.xml
+example/lcov.info
+example/bom.json
+graphify-out/
+.DS_Store
+*.sbom.json
+/tmp/

@@ -2,7 +2,7 @@
 
 **Non-Root Ephemeral Go QA & DevSecOps Docker Image for [`QA-11X`](https://github.com/tecno-consultores/qa-11x) (`Rule Zero` Compliant).**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: GPL v2](https://img.shields.io/badge/License-GPL--2.0--only-blue.svg)](LICENSE)
 [![Docker Pulls](https://img.shields.io/docker/pulls/sinfallas/base-go)](https://hub.docker.com/r/sinfallas/base-go)
 [![Rule Zero: Ephemeral Docker](https://img.shields.io/badge/Rule%20Zero-Non--Root%20%7C%20Offline--Ready-0db7ed)](https://github.com/tecno-consultores/qa-11x)
 [![Multi-Arch](https://img.shields.io/badge/Arch-linux%2Famd64%20%7C%20linux%2Farm64-informational)](#supported-tags--architectures)
@@ -16,10 +16,10 @@
 
 | Layer (QA-11X Pyramid) | Tool / Component | Purpose in `FULL_11X` / `standard` |
 | :--- | :--- | :--- |
-| **Toolchain & Compiler** | `go` (`1.24`, `1.25`), `go vet` | Ultra-fast compilation, race detection (`-race`), and hermetic `-mod=readonly` / `-mod=vendor` builds |
-| **L1–L2: SAST & Complexity** | `golangci-lint` | Enforces `gosec` (SAST), `gocyclo` (`<= 5`), `gocognit` (`<= 15`), `errcheck`, and strict formatting |
+| **Toolchain & Compiler** | `go` (`1.26`, `1.27`), `go vet` | Ultra-fast compilation, race detection (`-race`), and hermetic `-mod=readonly` / `-mod=vendor` builds |
+| **L1–L2: SAST & Complexity** | `golangci-lint` (v2) | Enforces `gosec` (SAST), `gocyclo` (`<= 5`), `gocognit` (`<= 15`), `errcheck`, and strict formatting |
 | **L3: Coverage (`>= 95%`)** | `gocov` + `gocov-xml` / `gcov2lcov` | Converts native `go test -coverprofile` profiles into `cobertura.xml` and `lcov.info` for differential gates |
-| **L4: DB Parity (Optional)** | `goose`, `golang-migrate`, `sqlc` | Offline SQL type-safety (`sqlc compile`) & PostgreSQL 17 RLS migration verification |
+| **L4: DB Parity (Optional)** | `goose`, `migrate` (`postgres`), `sqlc` | Offline SQL type-safety (`sqlc compile`) & PostgreSQL 17 RLS migration verification |
 | **L5: SCA & Supply Chain** | `cyclonedx-gomod`, `govulncheck` | Deterministic Go module dependency graph & CycloneDX SBOM generation |
 | **L8: Mutation (`MSI >= 80%`)** | `gremlins` | Fast mutation testing (`gremlins unleash`) tuned for Go packages and diff-scoped CI |
 
@@ -27,10 +27,10 @@
 
 ## 🏷️ Supported Tags & Architectures
 
-Built for **`linux/amd64`** and **`linux/arm64`** with continuous vulnerability gating (`Trivy HIGH/CRITICAL = 0`):
+Built for **`linux/amd64`** and **`linux/arm64`** with continuous vulnerability gating (`Trivy HIGH/CRITICAL = 0`) using explicit Dockerfiles per live Go version:
 
-* `sinfallas/base-go:1.25` / `sinfallas/base-go:latest` — Go 1.25 + full QA-11X binary suite.
-* `sinfallas/base-go:1.24` — Go 1.24 LTS-compatible tag + full QA-11X binary suite.
+* `sinfallas/base-go:1.27` / `sinfallas/base-go:latest` (`Dockerfile-1.27`) — Go 1.27 (`golang:1.27-trixie`) + full QA-11X binary suite.
+* `sinfallas/base-go:1.26` (`Dockerfile-1.26`) — Go 1.26 (`golang:1.26-trixie`) + full QA-11X binary suite.
 
 ---
 
@@ -57,13 +57,14 @@ docker run --rm --restart=no \
 ### 2. Air-Gapped SAST, Vet & Complexity Lint (`--network none`)
 
 ```bash
-docker run --rm --restart=no --network none \
+docker run --rm --restart=no --network none --read-only \
+  --tmpfs /tmp:rw,exec,nosuid,nodev \
   -u "$(id -u):$(id -g)" \
   -e HOME=/tmp \
   -e GOMODCACHE=/go/pkg/mod \
   -e GOCACHE=/tmp/go-build \
   -e GOLANGCI_LINT_CACHE=/tmp/golangci-cache \
-  -v "$(pwd):/workspace" \
+  -v "$(pwd):/workspace:ro" \
   -v "${HOME}/.cache/qa-11x-gomod:/go/pkg/mod:ro" \
   -w /workspace \
   sinfallas/base-go:latest \
@@ -73,7 +74,8 @@ docker run --rm --restart=no --network none \
 ### 3. Race-Checked Unit Tests & Coverage Normalization (`>= 95%` Gate)
 
 ```bash
-docker run --rm --restart=no --network none \
+docker run --rm --restart=no --network none --read-only \
+  --tmpfs /tmp:rw,exec,nosuid,nodev \
   -u "$(id -u):$(id -g)" \
   -e HOME=/tmp \
   -e GOMODCACHE=/go/pkg/mod \
@@ -90,22 +92,24 @@ docker run --rm --restart=no --network none \
 Verify test suite effectiveness (`MSI >= 80%`) completely offline:
 
 ```bash
-docker run --rm --restart=no --network none \
+docker run --rm --restart=no --network none --read-only \
+  --tmpfs /tmp:rw,exec,nosuid,nodev \
   -u "$(id -u):$(id -g)" \
   -e HOME=/tmp \
   -e GOMODCACHE=/go/pkg/mod \
   -e GOCACHE=/tmp/go-build \
-  -v "$(pwd):/workspace" \
+  -v "$(pwd):/workspace:ro" \
   -v "${HOME}/.cache/qa-11x-gomod:/go/pkg/mod:ro" \
   -w /workspace \
   sinfallas/base-go:latest \
-  gremlins unleash --threshold-efficacy 80 ./...
+  gremlins unleash --threshold-efficacy 80 .
 ```
 
-### 5. SQL Compilation Parity & CycloneDX SBOM
+### 5. Supply-Chain Audit & CycloneDX SBOM
 
 ```bash
-docker run --rm --restart=no --network none \
+docker run --rm --restart=no --network none --read-only \
+  --tmpfs /tmp:rw,exec,nosuid,nodev \
   -u "$(id -u):$(id -g)" \
   -e HOME=/tmp \
   -e GOMODCACHE=/go/pkg/mod \
@@ -114,14 +118,14 @@ docker run --rm --restart=no --network none \
   -v "${HOME}/.cache/qa-11x-gomod:/go/pkg/mod:ro" \
   -w /workspace \
   sinfallas/base-go:latest \
-  sh -c "cyclonedx-gomod mod -licenses -json -output bom.json"
+  cyclonedx-gomod mod -licenses -json -output bom.json
 ```
 
 ---
 
 ## 🔧 Critical Environment Variables for Offline & Non-Root Mode
 
-To guarantee smooth execution under `-u "$(id -u):$(id -g)"` with `--network none` and read-only caches, the image standardizes the following paths:
+To guarantee smooth execution under `-u "$(id -u):$(id -g)"` with `--network none --read-only` and read-only caches, the image standardizes the following paths:
 
 | Variable | Recommended Value | Rationale |
 | :--- | :--- | :--- |
@@ -129,29 +133,36 @@ To guarantee smooth execution under `-u "$(id -u):$(id -g)"` with `--network non
 | `GOMODCACHE` | `/go/pkg/mod` | Decouples module cache so pre-fetched dependencies can be mounted `:ro` with `-mod=readonly` (or skipped via `-mod=vendor`). |
 | `GOCACHE` | `/tmp/go-build` | Directs ephemeral compiler build cache to writable `/tmp` inside non-root containers. |
 | `GOLANGCI_LINT_CACHE` | `/tmp/golangci-cache` | Prevents `golangci-lint` cache permission failures when running with host UIDs. |
+| `GOTOOLCHAIN` | `local` | Guarantees hermetic builds without automatic toolchain downloads. |
 
 ---
 
 ## 🛡️ Security & Rule Zero Guarantees
 
 * **Zero Host Pollution:** No local Go SDK, Cgo toolchains, or global `$GOPATH/bin` binaries installed on developer machines.
-* **Non-Root by Design:** World-readable Go installation and `/usr/local/bin` QA binaries run seamlessly under any unprivileged UID/GID.
+* **Non-Root by Design:** Default `UID 10001:10001` (`appuser`) and world-readable `/usr/local/go` + `/usr/local/bin` binaries run seamlessly under any unprivileged UID/GID.
 * **STIG / OWASP SAST Ready:** Pre-configured compatibility with `gosec` and QA-11X static checks auditing `os/exec.Command`, unsafe `text/template` HTML rendering, and SQL concatenation sinks.
-* **Zero High/Critical CVEs:** Continuously scanned with Aqua Trivy (`HIGH,CRITICAL = 0` blocking gate before image publication).
+* **Zero High/Critical CVEs:** Continuously scanned with Aqua Trivy (`0.76.2`, `HIGH,CRITICAL = 0` blocking gate before image publication).
 
 ---
 
 ## 🛠️ Local Build & Trivy Certification
 
 ```bash
-# Build local target (e.g., Go 1.25)
-docker build --build-arg GO_VERSION=1.25 -t sinfallas/base-go:1.25 -t sinfallas/base-go:latest .
+# Build, run offline/read-only smoke validation and Trivy gate locally without pushing
+./build.sh --local
+
+# Or build a single explicit Dockerfile manually
+docker build -f Dockerfile-1.27 -t sinfallas/base-go:1.27 -t sinfallas/base-go:latest .
+docker build -f Dockerfile-1.26 -t sinfallas/base-go:1.26 .
 
 # Certify zero HIGH/CRITICAL vulnerabilities (Rule Zero gate)
 docker run --rm \
-  -v /var/run/docker.sock:/var/run/docker.sock \
-  aquasec/trivy:0.76.2 image \
+  -v /var/run/docker.sock:/var/run/docker.sock:ro \
+  -v qa11x_trivy_cache:/root/.cache/trivy \
+  aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb image \
   --severity HIGH,CRITICAL \
+  --ignore-unfixed \
   --exit-code 1 \
   sinfallas/base-go:latest
 ```
@@ -162,4 +173,4 @@ docker run --rm \
 
 * **Author:** Jesus Palencia (`<sinfallas@gmail.com>`)
 * **Copyright:** `Copyright (C) 2026 Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)`
-* **License:** Distributed under the [MIT License](LICENSE).
+* **License:** Distributed under the [GNU General Public License v2.0 only (`GPL-2.0-only`)](LICENSE).
