@@ -3,6 +3,8 @@ package discount
 import (
 	"errors"
 	"testing"
+
+	"github.com/google/uuid"
 )
 
 func TestCalculateDiscountNominal(t *testing.T) {
@@ -54,5 +56,13 @@ func TestCalculateDiscountInvalidInputs(t *testing.T) {
 				t.Fatalf("expected ErrNegativeAmount, got %v", err)
 			}
 		})
+	}
+}
+
+func TestNewReceiptID(t *testing.T) {
+	t.Parallel()
+	id := NewReceiptID()
+	if _, err := uuid.Parse(id); err != nil {
+		t.Fatalf("expected valid UUID, got %q: %v", id, err)
 	}
 }

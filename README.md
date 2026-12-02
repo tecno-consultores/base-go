@@ -2,11 +2,11 @@
 
 **Non-Root Ephemeral Go QA & DevSecOps Docker Image for [`QA-11X`](https://github.com/tecno-consultores/qa-11x) (`Rule Zero` Compliant).**
 
-[![License: GPL v2](https://img.shields.io/badge/License-GPL--2.0--only-blue.svg)](LICENSE)
+[![License: GPL v2](https://img.shields.io/badge/License-GPL--2.0--only-blue.svg)](https://github.com/tecno-consultores/base-go/blob/main/LICENSE)
 [![Docker Pulls](https://img.shields.io/docker/pulls/sinfallas/base-go)](https://hub.docker.com/r/sinfallas/base-go)
 [![Rule Zero: Ephemeral Docker](https://img.shields.io/badge/Rule%20Zero-Non--Root%20%7C%20Offline--Ready-0db7ed)](https://github.com/tecno-consultores/qa-11x)
-[![Multi-Arch](https://img.shields.io/badge/Arch-linux%2Famd64%20%7C%20linux%2Farm64-informational)](#supported-tags--architectures)
-[![Trivy Scan](https://img.shields.io/badge/Trivy-HIGH%2FCRITICAL%20%3D%200-brightgreen)](#security--rule-zero-guarantees)
+[![Multi-Arch](https://img.shields.io/badge/Arch-linux%2Famd64%20%7C%20linux%2Farm64-informational)](https://hub.docker.com/r/sinfallas/base-go)
+[![Trivy Scan](https://img.shields.io/badge/Trivy-HIGH%2FCRITICAL%20%3D%200-brightgreen)](https://github.com/tecno-consultores/base-go)
 
 `sinfallas/base-go` is the official zero-host-contamination Go execution environment for the **QA-11X** standard. It bundles the Go toolchain with strict SAST/complexity linting, race-detector unit testing, Cobertura XML / LCOV coverage normalization, mutation testing, database migration & SQL compilation parity, and CycloneDX SBOM generation—engineered to run deterministically under arbitrary non-root UIDs (`-u "$(id -u):$(id -g)"`) and air-gapped networks (`--network none`).
 
@@ -21,16 +21,18 @@
 | **L3: Coverage (`>= 95%`)** | `gocov` + `gocov-xml` / `gcov2lcov` | Converts native `go test -coverprofile` profiles into `cobertura.xml` and `lcov.info` for differential gates |
 | **L4: DB Parity (Optional)** | `goose`, `migrate` (`postgres`), `sqlc` | Offline SQL type-safety (`sqlc compile`) & PostgreSQL 17 RLS migration verification |
 | **L5: SCA & Supply Chain** | `cyclonedx-gomod`, `govulncheck` | Deterministic Go module dependency graph & CycloneDX SBOM generation |
-| **L8: Mutation (`MSI >= 80%`)** | `gremlins` | Fast mutation testing (`gremlins unleash`) tuned for Go packages and diff-scoped CI |
+| **L8: Mutation (`MSI >= 80%`)** | `gremlins` (`v0.7.0`) | Fast mutation testing (`gremlins unleash`) unified across Go 1.26 and 1.27 |
 
 ---
 
 ## 🏷️ Supported Tags & Architectures
 
-Built for **`linux/amd64`** and **`linux/arm64`** with continuous vulnerability gating (`Trivy HIGH/CRITICAL = 0`) using explicit Dockerfiles per live Go version:
+Built for **`linux/amd64`** and **`linux/arm64`** with continuous vulnerability gating (`Trivy HIGH/CRITICAL = 0`) from a single parameterized `Dockerfile` orchestrated by `docker-bake.hcl`:
 
-* `sinfallas/base-go:1.27` / `sinfallas/base-go:latest` (`Dockerfile-1.27`) — Go 1.27 (`golang:1.27-trixie`) + full QA-11X binary suite.
-* `sinfallas/base-go:1.26` (`Dockerfile-1.26`) — Go 1.26 (`golang:1.26-trixie`) + full QA-11X binary suite.
+| Tag | Go Toolchain / Base OS | Architectures | Notes / Channel |
+| :--- | :--- | :--- | :--- |
+| `latest`, `1.27` | Go `1.27` (`golang:1.27-trixie`) | `linux/amd64`, `linux/arm64` | Current QA-11X default + unified `gremlins v0.7.0` |
+| `1.26` | Go `1.26` (`golang:1.26-trixie`) | `linux/amd64`, `linux/arm64` | Active maintenance branch + unified `gremlins v0.7.0` |
 
 ---
 
@@ -146,18 +148,24 @@ To guarantee smooth execution under `-u "$(id -u):$(id -g)"` with `--network non
 
 ---
 
-## 🛠️ Local Build & Trivy Certification
+## 🛠️ Local Build, `docker-bake.hcl` & Trivy Certification
+
+The embedded `example/` module includes a real pinned dependency (`github.com/google/uuid`) to exercise `-mod=readonly`, read-only `GOMODCACHE`, CycloneDX license detection, and negative fixtures for `golangci-lint` and `gremlins`:
 
 ```bash
-# Build, run offline/read-only smoke validation and Trivy gate locally without pushing
-./build.sh --local
+# Preview resolved Bake plan and audit Dockerfile IaC
+./build.sh --print
+./build.sh --check
 
-# Or build a single explicit Dockerfile manually
-docker build -f Dockerfile-1.27 -t sinfallas/base-go:1.27 -t sinfallas/base-go:latest .
-docker build -f Dockerfile-1.26 -t sinfallas/base-go:1.26 .
+# Build, run offline/read-only positive + negative validation and Trivy gate locally without pushing
+./build.sh --local
+./build.sh --local 1.27
+
+# Verify linux/arm64 execution explicitly
+./build.sh --arm64-check
 
 # Certify zero HIGH/CRITICAL vulnerabilities (Rule Zero gate)
-docker run --rm \
+docker run --rm --restart=no \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
   -v qa11x_trivy_cache:/root/.cache/trivy \
   aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb image \
@@ -169,8 +177,10 @@ docker run --rm \
 
 ---
 
-## 📄 Author, Copyright & License
+## 📄 Source Code, Author, Copyright & License
 
+* **GitHub Repository:** [https://github.com/tecno-consultores/base-go](https://github.com/tecno-consultores/base-go)
+* **Docker Hub:** [https://hub.docker.com/r/sinfallas/base-go](https://hub.docker.com/r/sinfallas/base-go)
 * **Author:** Jesus Palencia (`<sinfallas@gmail.com>`)
 * **Copyright:** `Copyright (C) 2026 Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)`
-* **License:** Distributed under the [GNU General Public License v2.0 only (`GPL-2.0-only`)](LICENSE).
+* **License:** Distributed under the [GNU General Public License v2.0 only (`GPL-2.0-only`)](https://github.com/tecno-consultores/base-go/blob/main/LICENSE).

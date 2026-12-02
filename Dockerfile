@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)
 
-FROM --platform=$BUILDPLATFORM golang:1.27-trixie AS tools-builder
+ARG GO_VERSION=1.27
+ARG TOOLS_GO_VERSION=1.27
+
+FROM --platform=$BUILDPLATFORM golang:${TOOLS_GO_VERSION}-trixie AS tools-builder
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 
@@ -38,20 +41,20 @@ RUN target_os="${TARGETOS:-linux}" \
          shift || true; \
          rm -rf /tmp/gopath/bin; \
          GOOS="${target_os}" GOARCH="${target_arch}" \
-           go install -trimpath -ldflags="-s -w" "$@" "${pkg}"; \
-         find /tmp/gopath/bin -maxdepth 2 -type f -executable -exec cp -f {} /out/ \; ; \
+           go install -trimpath -ldflags="-s -w" "$@" "${pkg}" || return 1; \
+         find /tmp/gopath/bin -maxdepth 2 -type f -executable -exec cp -f {} /out/ \; || return 1; \
        } \
     && build_patched_go_tool() { \
          local repo="$1" tag="$2" cmd_pkg="$3" out_bin="$4"; \
          shift 4; \
          local dir="/tmp/src/${out_bin}"; \
          rm -rf "${dir}"; \
-         git clone --depth 1 --branch "${tag}" "${repo}" "${dir}"; \
+         git clone --depth 1 --branch "${tag}" "${repo}" "${dir}" || return 1; \
          (cd "${dir}" \
            && go get "$@" \
            && go mod tidy \
            && GOOS="${target_os}" GOARCH="${target_arch}" \
-              go build -trimpath -ldflags="-s -w" -o "/out/${out_bin}" "${cmd_pkg}"); \
+              go build -trimpath -ldflags="-s -w" -o "/out/${out_bin}" "${cmd_pkg}") || return 1; \
          rm -rf "${dir}"; \
        } \
     && install_go_tool "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${GOLANGCI_LINT_VERSION}" \
@@ -69,17 +72,17 @@ RUN target_os="${TARGETOS:-linux}" \
     && build_patched_go_tool "https://github.com/sqlc-dev/sqlc.git" "${SQLC_VERSION}" "./cmd/sqlc" "sqlc" \
          "golang.org/x/net@${X_NET_PATCH}" "golang.org/x/text@${X_TEXT_PATCH}" "google.golang.org/grpc@${GRPC_PATCH}" \
     && for bin in golangci-lint gocov gocov-xml gcov2lcov gremlins cyclonedx-gomod govulncheck goose migrate sqlc; do \
-         test -x "/out/${bin}"; \
-         go version -m "/out/${bin}" | grep -qE "GOARCH=${target_arch}$"; \
+         test -x "/out/${bin}" || exit 1; \
+         go version -m "/out/${bin}" | grep -qE "GOARCH=${target_arch}$" || exit 1; \
        done \
     && chmod 0755 /out/* \
     && rm -rf /tmp/gopath /tmp/go-build /tmp/src /root/.cache
 
-FROM golang:1.27-trixie
+FROM golang:${GO_VERSION}-trixie
+
+ARG GO_VERSION=1.27
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
-
-ARG BUILD_DATE
 
 ENV HOME="/tmp" \
     GOROOT="/usr/local/go" \
@@ -112,11 +115,14 @@ RUN groupadd -g 10001 appgroup \
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD go version >/dev/null && golangci-lint --version >/dev/null || exit 1
 
+ARG BUILD_DATE=""
 LABEL org.opencontainers.image.authors="Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)" \
       org.opencontainers.image.title="sinfallas/base-go" \
-      org.opencontainers.image.description="Hardened non-root Go 1.27 QA-11X v3.0 runner with golangci-lint v2, gocov, gocov-xml, gcov2lcov, gremlins, cyclonedx-gomod, govulncheck, goose, migrate and sqlc" \
-      org.opencontainers.image.source="https://hub.docker.com/r/sinfallas/base-go" \
+      org.opencontainers.image.description="Hardened non-root Go ${GO_VERSION} QA-11X v3.0 runner with golangci-lint v2, gocov, gocov-xml, gcov2lcov, gremlins, cyclonedx-gomod, govulncheck, goose, migrate and sqlc" \
+      org.opencontainers.image.source="https://github.com/tecno-consultores/base-go" \
+      org.opencontainers.image.url="https://hub.docker.com/r/sinfallas/base-go" \
       org.opencontainers.image.licenses="GPL-2.0-only" \
+      org.opencontainers.image.version="${GO_VERSION}" \
       org.opencontainers.image.created="${BUILD_DATE}"
 
 USER 10001:10001
