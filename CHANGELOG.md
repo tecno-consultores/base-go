@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] - 2026-12-18
 
+### Security
+- Built `goose` (`v3.30.2`) via `build_patched_go_tool` with `golang.org/x/net@v0.65.0` to resolve `CVE-2026-97044` and `CVE-2026-97047`.
+
 ### Changed
 - Bumped `golangci-lint` `v2.15.0` → `v2.16.0` and `gremlins` `v0.7.0` → `v0.9.2` in `Dockerfile` and `README.md`.
 - Bumped patched Go transitive security modules: `golang.org/x/tools` (`v0.54.0`), `golang.org/x/crypto` (`v0.62.0`), `golang.org/x/net` (`v0.65.0`), `golang.org/x/text` (`v0.45.0`), and `google.golang.org/grpc` (`v1.86.0`).

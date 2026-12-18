@@ -67,7 +67,8 @@ RUN target_os="${TARGETOS:-linux}" \
     && build_patched_go_tool "https://github.com/CycloneDX/cyclonedx-gomod.git" "${CYCLONEDX_GOMOD_VERSION}" "./cmd/cyclonedx-gomod" "cyclonedx-gomod" \
          "golang.org/x/crypto@${X_CRYPTO_PATCH}" "golang.org/x/net@${X_NET_PATCH}" "golang.org/x/text@${X_TEXT_PATCH}" \
     && install_go_tool "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" \
-    && install_go_tool "github.com/pressly/goose/v3/cmd/goose@${GOOSE_VERSION}" \
+    && build_patched_go_tool "https://github.com/pressly/goose.git" "${GOOSE_VERSION}" "./cmd/goose" "goose" \
+         "golang.org/x/net@${X_NET_PATCH}" \
     && install_go_tool "github.com/golang-migrate/migrate/v4/cmd/migrate@${MIGRATE_VERSION}" -tags postgres \
     && build_patched_go_tool "https://github.com/sqlc-dev/sqlc.git" "${SQLC_VERSION}" "./cmd/sqlc" "sqlc" \
          "golang.org/x/net@${X_NET_PATCH}" "golang.org/x/text@${X_TEXT_PATCH}" "google.golang.org/grpc@${GRPC_PATCH}" \
