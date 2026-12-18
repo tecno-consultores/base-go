@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to `sinfallas/base-go` are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased] - 2026-12-18
+
+### Changed
+- Bumped `golangci-lint` `v2.15.0` → `v2.16.0` and `gremlins` `v0.7.0` → `v0.9.2` in `Dockerfile` and `README.md`.
+- Bumped patched Go transitive security modules: `golang.org/x/tools` (`v0.54.0`), `golang.org/x/crypto` (`v0.62.0`), `golang.org/x/net` (`v0.65.0`), `golang.org/x/text` (`v0.45.0`), and `google.golang.org/grpc` (`v1.86.0`).
+- Restored executable mode (`+x`) on `build.sh`.
+- Migrated legacy `changelog` to Keep a Changelog format (`CHANGELOG.md`).
+
+## [2026-12-02]
+
+### Changed
+- Unified `Dockerfile-1.26` and `Dockerfile-1.27` into a single parameterized `Dockerfile` + `docker-bake.hcl` matrix (`1.26`, `1.27`, `latest`).
+
+### Added
+- Added unified `gremlins` mutation testing, negative `golangci-lint` and `gremlins` fixtures, and `linux/arm64` validation.
+
+## [2026-12-01]
+
+### Added
+- Initial hardened non-root (`10001:10001`) Go `1.26`/`1.27` QA-11X v3.0 images with `golangci-lint v2`, `gocov`, `gocov-xml`, `gcov2lcov`, `gremlins`, `cyclonedx-gomod`, `govulncheck`, `goose`, `migrate` (`postgres`), and `sqlc`.
+- Added `build.sh` with `--local` mode, air-gapped read-only smoke test over `example/`, and Trivy `0.76.2` (`HIGH,CRITICAL = 0`) gate.
