@@ -21,7 +21,7 @@
 | **L3: Coverage (`>= 95%`)** | `gocov` + `gocov-xml` / `gcov2lcov` | Converts native `go test -coverprofile` profiles into `cobertura.xml` and `lcov.info` for differential gates |
 | **L4: DB Parity (Optional)** | `goose`, `migrate` (`postgres`), `sqlc` | Offline SQL type-safety (`sqlc compile`) & PostgreSQL 17 RLS migration verification |
 | **L5: SCA & Supply Chain** | `cyclonedx-gomod`, `govulncheck` | Deterministic Go module dependency graph & CycloneDX SBOM generation |
-| **L8: Mutation (`MSI >= 80%`)** | `gremlins` (`v0.9.2`) | Fast mutation testing (`gremlins unleash`) unified across Go 1.26 and 1.27 |
+| **L8: Mutation (`MSI >= 80%`)** | `gremlins` (`v0.10.2`) | Fast mutation testing (`gremlins unleash`) unified across Go 1.26 and 1.27 |
 
 ---
 
@@ -31,8 +31,8 @@ Built for **`linux/amd64`** and **`linux/arm64`** with continuous vulnerability 
 
 | Tag | Go Toolchain / Base OS | Architectures | Notes / Channel |
 | :--- | :--- | :--- | :--- |
-| `latest`, `1.27` | Go `1.27` (`golang:1.27-trixie`) | `linux/amd64`, `linux/arm64` | Current QA-11X default + unified `gremlins v0.9.2` |
-| `1.26` | Go `1.26` (`golang:1.26-trixie`) | `linux/amd64`, `linux/arm64` | Active maintenance branch + unified `gremlins v0.9.2` |
+| `latest`, `1.27` | Go `1.27` (`golang:1.27-trixie`) | `linux/amd64`, `linux/arm64` | Current QA-11X default + unified `gremlins v0.10.2` |
+| `1.26` | Go `1.26` (`golang:1.26-trixie`) | `linux/amd64`, `linux/arm64` | Active maintenance branch + unified `gremlins v0.10.2` |
 
 ---
 

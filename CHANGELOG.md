@@ -4,7 +4,12 @@ All notable changes to `sinfallas/base-go` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] - 2026-12-18
+## [Unreleased] - 2026-12-25
+
+### Changed
+- Bumped `gremlins` `v0.9.2` → `v0.10.2`, `sqlc` `v1.31.1` → `v1.32.0`, and `govulncheck` `v1.10.0` → `v1.11.0` in `Dockerfile` and `README.md`.
+
+## [2026-12-18]
 
 ### Security
 - Built `goose` (`v3.30.2`) via `build_patched_go_tool` with `golang.org/x/net@v0.65.0` to resolve `CVE-2026-97044` and `CVE-2026-97047`.
