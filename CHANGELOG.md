@@ -4,7 +4,13 @@ All notable changes to `sinfallas/base-go` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] - 2026-12-25
+## [1.1.0] - 2026-12-31
+
+### Added
+- Added standalone Docker Hub overview (`DOCKERHUB.md`).
+
+### Security
+- Rebuilt multi-architecture matrix (`1.26`, `1.27`, `latest`) with updated Debian Trixie security packages (`linux-libc-dev >= 6.12.123-1`, resolving 48 `HIGH`/`CRITICAL` kernel header CVEs).
 
 ### Changed
 - Bumped `gremlins` `v0.9.2` → `v0.10.2`, `sqlc` `v1.31.1` → `v1.32.0`, and `govulncheck` `v1.10.0` → `v1.11.0` in `Dockerfile` and `README.md`.
